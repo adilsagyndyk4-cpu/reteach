@@ -1,0 +1,7 @@
+{
+  "rows": 3,
+  "cols": 48,
+  "src": "/character/look/r{r}_{c}.webp",
+  "reverse": false,
+  "clips": { "click": "/character/hello.mp4" }
+}

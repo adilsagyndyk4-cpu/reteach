@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/vt323";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/unbounded";
+
+/* ===== Палитра ReTeach и токены shadcn ===== */
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-display: 'Unbounded Variable', 'Inter Variable', sans-serif; /* жирные заголовки */
+  --font-pixel: 'VT323', monospace;
+
+  /* Светлая тема: яркие цвета прототипа остаются для заливок и свечения,
+     а для текста — более тёмные оттенки, чтобы читалось на белом */
+  --color-fg: #131815;      /* основной текст */
+  --color-ink: #0b0d0c;     /* экран ТВ */
+  --color-mint: #7cffb2;    /* люминофор — заливки, свечение */
+  --color-phos: #0e9a57;    /* главный акцент для текста и кнопок */
+  --color-doubt: #b98500;   /* «сомневаюсь» */
+  --color-pink: #d93b78;
+  --color-sky: #2a78d4;
+  --color-ok: #12a35c;      /* «понял» */
+  --color-soft: #f3f4f1;    /* светло-серые карточки */
+  --color-sun: #ff9a1f;     /* оранжевый акцент */
+  --color-lilac: #8b6cff;   /* сиреневый акцент */
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Светлая тема */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #131815;
+  --card: #ffffff;
+  --card-foreground: #131815;
+  --popover: #ffffff;
+  --popover-foreground: #131815;
+  --primary: #0e9a57;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(19 24 21 / 0.05);
+  --secondary-foreground: #131815;
+  --muted: rgb(19 24 21 / 0.05);
+  --muted-foreground: rgb(19 24 21 / 0.55);
+  --accent: rgb(19 24 21 / 0.06);
+  --accent-foreground: #131815;
+  --destructive: #d93b78;
+  --border: rgb(19 24 21 / 0.1);
+  --input: rgb(19 24 21 / 0.15);
+  --ring: #0e9a57;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground antialiased; }
+}
+
+/* ===== Утилиты из прототипа ===== */
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(19 24 21 / 0.07);
+  box-shadow: 0 1px 2px rgb(19 24 21 / 0.04), 0 12px 40px -18px rgb(19 24 21 / 0.18);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@utility scan {
+  background: repeating-linear-gradient(0deg, rgb(19 24 21 / 0.03) 0 1px, transparent 1px 4px);
+}
+@utility glowtxt {
+  text-shadow: 0 0 18px rgb(124 255 178 / 0.9);
+}
+
+/* Блик по кнопке при наведении */
+.shine { position: relative; overflow: hidden; }
+.shine::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  transform: translateX(-100%); transition: transform .7s;
+}
+.shine:hover::after { transform: translateX(100%); }
+
+/* Бегущая подсветка по рамке */
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.border-beam { position: relative; }
+.border-beam::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from var(--a), transparent 70%, #0e9a57, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: beam 4s linear infinite;
+}
+@keyframes beam { to { --a: 360deg; } }
+
+/* ===== Эффекты ТВ ===== */
+.tv-face * { transition: all .25s ease; }
+@keyframes tv-flick { 0%,100% { opacity: 1 } 50% { opacity: .94 } }
+.tv-screen { animation: tv-flick .12s infinite; }
+@keyframes tv-blink { 0%,92%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+.tv-face .eye { transform-box: fill-box; transform-origin: center; animation: tv-blink 4s infinite; }
+@keyframes dots { 0% { opacity: .2 } 50% { opacity: 1 } 100% { opacity: .2 } }
+
+/* Кликабельные предложения в режиме «Поймай ошибку» */
+.sent { cursor: pointer; border-radius: 6px; padding: 1px 3px; transition: background .2s; }
+.sent:hover { background: rgb(242 183 5 / 0.2); }
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #d6d8d2; border-radius: 8px; }
+
+/* Уважаем системную настройку «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Бегущая строка */
+.marquee { animation: marquee 40s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Прожектор в bento-карточках: свечение фона и рамки под курсором */
+.spot::before, .spot::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .4s;
+}
+.spot::before { background: radial-gradient(500px circle at var(--x, 50%) var(--y, 50%), rgb(var(--c) / .12), transparent 40%); }
+.spot::after {
+  padding: 1px;
+  background: radial-gradient(300px circle at var(--x, 50%) var(--y, 50%), rgb(var(--c) / .7), transparent 40%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.spot:hover::before, .spot:hover::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
+
+/* ===== Стиль «как у онлайн-школы»: крупные цифры с объёмом ===== */
+.num3d {
+  font-family: var(--font-display); font-weight: 900; line-height: .9; letter-spacing: -.04em;
+  background: linear-gradient(180deg, var(--c1, #b8ffd6) 0%, var(--c2, #12a35c) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 var(--c3, #0b7a43)) drop-shadow(0 6px 0 var(--c3, #0b7a43)) drop-shadow(0 14px 18px rgb(19 24 21 / .18));
+}
+/* Аккордеон FAQ: плавно раскрываем высоту */
+.faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+.faq-open .faq-body { grid-template-rows: 1fr; }
