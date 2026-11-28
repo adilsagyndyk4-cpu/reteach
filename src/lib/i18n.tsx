@@ -63,6 +63,9 @@ const dict = {
       title: ['Научи ИИ —', 'пойми сам'],
       facts: ['Объясняешь тему голосом или текстом', 'ИИ нарочно ошибается — ты ловишь', 'Карта пробелов покажет, что повторить'],
       try: 'Попробовать бесплатно',
+      badge: 'Новое: живой голосовой разговор с роботом',
+      trust: ['Математика и биология', '1–8 классы', 'Қазақша · Русский · English', 'Без готовых ответов'],
+      live: ['Я не понял тему…', 'Ладно, давай я объясню! А потом проверю тебя.'],
       audTitle: 'Кому подойдёт ReTeach',
       aud: [
         ['Школьникам', 'Готовишься к СОР, СОЧ или ЕНТ и хочешь понять тему, а не зазубрить'],
@@ -212,6 +215,9 @@ const dict = {
       title: ['ЖИ-ді үйрет —', 'өзің түсін'],
       facts: ['Тақырыпты дауыспен не мәтінмен түсіндіресің', 'ЖИ әдейі қателеседі — сен табасың', 'Олқылықтар картасы нені қайталауды көрсетеді'],
       try: 'Тегін байқап көру',
+      badge: 'Жаңа: роботпен тірі дауыстық әңгіме',
+      trust: ['Математика және биология', '1–8 сыныптар', 'Қазақша · Русский · English', 'Дайын жауапсыз'],
+      live: ['Тақырыпты түсінбедім…', 'Жарайды, түсіндірейін! Сосын сені тексеремін.'],
       audTitle: 'ReTeach кімге лайық',
       aud: [
         ['Оқушыларға', 'БЖБ, ТЖБ не ҰБТ-ға дайындалып, тақырыпты жаттамай түсінгің келсе'],
@@ -361,6 +367,9 @@ const dict = {
       title: ['Teach the AI —', 'understand it'],
       facts: ['Explain a topic by voice or text', 'The AI makes mistakes on purpose — you catch them', 'The gap map shows what to review'],
       try: 'Try it free',
+      badge: 'New: live voice conversation with the robot',
+      trust: ['Math and biology', 'Grades 1–8', 'Қазақша · Русский · English', 'No ready-made answers'],
+      live: ['I don’t get this topic…', 'Okay, let me explain! Then I’ll check you.'],
       audTitle: 'Who ReTeach is for',
       aud: [
         ['School students', 'Preparing for tests or the UNT and want to understand, not cram'],

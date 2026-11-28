@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
-import { MousePointerClick } from 'lucide-react'
+import { ArrowRight, Mic, MousePointerClick, Sparkles } from 'lucide-react'
 import { EMOTIONS, type Emotion } from '@/components/tv/states'
 import { Character } from '@/components/character/Character'
 import { useAuth } from '@/lib/auth'
@@ -23,8 +23,9 @@ const up = {
   show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.1 + i * 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] as const } }),
 }
 
-// Первый экран: по центру крупный заголовок капсом, три коротких факта, две кнопки-«таблетки»,
-// ниже — большая цветная панель с персонажем, который следит за курсором.
+// Первый экран в «продающем» стиле: светящийся фон с сеткой, бейдж-таблетка с новинкой,
+// крупный заголовок с курсивным акцентом, кнопки, строка доверия,
+// ниже — панель с персонажем и карточкой живого разговора.
 export function Hero() {
   const { t } = useLang()
   const { user } = useAuth()
@@ -46,29 +47,49 @@ export function Hero() {
   }
 
   return (
-    <section id="top" className="relative px-4 pt-28 sm:px-6 sm:pt-36">
+    <section id="top" className="relative isolate px-4 pt-28 sm:px-6 sm:pt-36">
+      <div className="glow-bg" aria-hidden />
+      <div className="grid-fade pointer-events-none absolute inset-x-0 top-0 -z-10 h-[80svh]" aria-hidden />
       <div className="mx-auto max-w-5xl text-center">
-        <motion.p custom={0} variants={up} initial="hidden" animate="show" className="mb-5 text-sm font-medium text-fg/60">
-          {t.land.eyebrow}
-        </motion.p>
-        <motion.h1 custom={1} variants={up} initial="hidden" animate="show" className="font-display text-[2.3rem] leading-[1.05] font-black tracking-tight uppercase sm:text-6xl lg:text-7xl">
+        <motion.a
+          href="#app"
+          custom={0} variants={up} initial="hidden" animate="show"
+          className="border-beam glass mb-7 inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-left text-xs font-medium sm:text-sm text-fg/75 transition hover:text-fg"
+        >
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-fg px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-white">
+            <Sparkles className="size-3" /> ITFest 2026
+          </span>
+          {t.land.badge}
+          <ArrowRight className="size-3.5 shrink-0" />
+        </motion.a>
+        <motion.h1 custom={1} variants={up} initial="hidden" animate="show" className="font-display text-[2.5rem] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
           {t.land.title[0]}
           <br />
-          <span className="text-phos">{t.land.title[1]}</span>
+          <span className="serif-accent">{t.land.title[1]}</span>
         </motion.h1>
-
-        <motion.ul custom={2} variants={up} initial="hidden" animate="show" className="mx-auto mt-8 grid max-w-3xl gap-3 text-sm text-fg/65 sm:grid-cols-3 sm:gap-8">
-          {t.land.facts.map((f) => <li key={f}>{f}</li>)}
-        </motion.ul>
+        <motion.p custom={2} variants={up} initial="hidden" animate="show" className="mx-auto mt-6 max-w-2xl text-base text-fg/60 sm:text-lg">
+          {t.land.eyebrow}. {t.land.facts.join(' · ')}.
+        </motion.p>
 
         <motion.div custom={3} variants={up} initial="hidden" animate="show" className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link to={user ? '/app' : '/start'} className="rounded-full bg-fg px-7 py-3.5 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-fg/85">
+          <Link to={user ? '/app' : '/start'} className="shine group inline-flex items-center gap-2 rounded-full bg-fg px-7 py-3.5 font-semibold text-white shadow-[0_14px_40px_-14px_rgba(14,154,87,.7)] transition hover:-translate-y-0.5 hover:bg-fg/90">
             {user ? t.auth.cabinet : t.land.try}
+            <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
           </Link>
-          <a href="#how" className="rounded-full border-2 border-fg px-7 py-3 font-semibold transition hover:bg-fg hover:text-white">
+          <a href="#how" className="glass rounded-full px-7 py-3.5 font-semibold transition hover:-translate-y-0.5">
             {t.hero.how}
           </a>
         </motion.div>
+
+        {/* Строка доверия: что внутри продукта */}
+        <motion.ul custom={4} variants={up} initial="hidden" animate="show" className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium text-fg/45">
+          {t.land.trust.map((x, i) => (
+            <li key={x} className="flex items-center gap-6">
+              {i > 0 && <span className="hidden size-1 rounded-full bg-fg/25 sm:block" />}
+              {x}
+            </li>
+          ))}
+        </motion.ul>
       </div>
 
       {/* Цветная панель с персонажем */}
@@ -76,7 +97,7 @@ export function Hero() {
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-        className="relative mx-auto mt-12 h-[52svh] max-w-7xl overflow-hidden rounded-[2rem] bg-[linear-gradient(120deg,#d9fbe8_0%,#e6f1ff_45%,#efe8ff_100%)] sm:mt-16 sm:h-[64svh] sm:rounded-[2.5rem]"
+        className="relative mx-auto mt-12 h-[52svh] max-w-7xl overflow-hidden rounded-[2rem] bg-[linear-gradient(120deg,#d9fbe8_0%,#e6f1ff_45%,#efe8ff_100%)] shadow-[0_40px_120px_-40px_rgba(14,154,87,.45)] ring-1 ring-fg/5 ring-offset-8 ring-offset-white/60 sm:mt-16 sm:h-[64svh] sm:rounded-[2.5rem]"
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(500px_340px_at_50%_55%,rgba(255,255,255,.9),transparent_70%)]" />
         {CHIPS.map(([label, pos, bg], i) => (
@@ -92,6 +113,20 @@ export function Hero() {
         <div className="relative h-full">
           <Character emotion={emotion} onClick={nextEmotion} />
         </div>
+        {/* Карточка «живой разговор»: ученик не понял — робот объясняет */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.1, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="glass absolute top-4 left-1/2 z-10 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl p-3 text-left text-sm md:top-auto md:right-6 md:bottom-16 md:left-auto md:translate-x-0"
+        >
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-fg/50">
+            <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-phos/60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-phos" /></span>
+            <Mic className="size-3.5" /> LIVE
+          </div>
+          <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-fg px-3 py-1.5 text-white">{t.land.live[0]}</p>
+          <p className="mt-1.5 w-fit max-w-[90%] rounded-2xl rounded-bl-md bg-white px-3 py-1.5">{t.land.live[1]}</p>
+        </motion.div>
         <span className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs text-fg/55 md:flex">
           <MousePointerClick className="size-3.5" /> {t.hero.hint}
         </span>

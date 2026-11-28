@@ -4,6 +4,7 @@
 @import "@fontsource/vt323";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/playfair-display/wght-italic.css"; /* курсивный акцент в заголовках (стиль motionsites) */
 @import "@fontsource-variable/jetbrains-mono"; /* моноширинный с кириллицей и казахскими буквами — для экрана ТВ */
 
 /* ===== Палитра ReTeach и токены shadcn ===== */
@@ -11,6 +12,7 @@
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-display: 'Unbounded Variable', 'Inter Variable', sans-serif; /* жирные заголовки */
+  --font-serif: 'Playfair Display Variable', Georgia, 'Times New Roman', serif;
   --font-pixel: 'VT323', monospace;
   --font-tv: 'JetBrains Mono Variable', ui-monospace, monospace;
 
@@ -223,3 +225,31 @@
 /* Аккордеон FAQ: плавно раскрываем высоту */
 .faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
 .faq-open .faq-body { grid-template-rows: 1fr; }
+
+/* ===== Стиль «продающего» лендинга ===== */
+/* Курсивное слово-акцент в заголовке: засечки + зелёный градиент */
+.serif-accent {
+  font-family: var(--font-serif); font-style: italic; font-weight: 500;
+  letter-spacing: -.01em; text-transform: none;
+  background: linear-gradient(100deg, #0e9a57 10%, #2fc47e 55%, #7c5cff 110%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding-right: .08em; /* курсив не обрезается справа */
+}
+/* Мягкие светящиеся пятна на фоне */
+.glow-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.glow-bg::before, .glow-bg::after {
+  content: ""; position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
+  filter: blur(80px); opacity: .55; animation: glow-drift 18s ease-in-out infinite alternate;
+}
+.glow-bg::before { left: -18vmax; top: -22vmax; background: radial-gradient(closest-side, #b9f5d4, transparent); }
+.glow-bg::after { right: -20vmax; top: -10vmax; background: radial-gradient(closest-side, #ddd3ff, transparent); animation-delay: -6s; }
+@keyframes glow-drift { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+/* Тонкая сетка, гаснущая к краям */
+.grid-fade {
+  background-image: linear-gradient(rgb(19 24 21 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(19 24 21 / .05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-bg::before, .glow-bg::after, .border-beam::before { animation: none; }
+}

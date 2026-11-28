@@ -7,14 +7,13 @@ import type { Emotion } from '@/components/tv/states'
 import type { Topic } from '@/data/topics'
 import { THEORY } from '@/data/theory'
 import { useAuth } from '@/lib/auth'
-import { useLang, type Dict, type Lang } from '@/lib/i18n'
+import { newBrain, think } from '@/lib/brain'
+import { useLang, type Lang } from '@/lib/i18n'
 import { updateProgress } from '@/lib/progress'
-import { canListen, listenOnce, speak, stopSpeaking } from '@/lib/voice'
+import { canListen, listenOnce, prefetchSpeech, speak, stopSpeaking } from '@/lib/voice'
 
 export type CallStatus = 'idle' | 'listening' | 'thinking' | 'speaking'
 export interface Line { who: 'me' | 'ai'; text: string }
-
-const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 
 /** Проверенные факты по теме — чтобы ИИ замечал ошибки ученика */
 function factsOf(T: Topic) {
@@ -24,31 +23,6 @@ function factsOf(T: Topic) {
     ...T.lesson.filter((s) => s.ok).map((s) => s.t),
     ...T.quiz.map((q) => `${q.q} — ${q.options[q.answer]}`),
   ].slice(0, 24)
-}
-
-/* ===== Демо-собеседник (без ключа API) ===== */
-const RE = {
-  hello: /^(привет|здравствуй|хай|сәлем|салем|hello|hi|hey)(?=$|[\s,.!?])/iu, // \b не работает с кириллицей
-  dunno: /(не знаю|незнаю|помоги|подскаж|білмеймін|көмектес|don'?t know|help|hint)/i,
-  thanks: /(спасибо|рахмет|thank)/i,
-}
-
-function demoReply(T: Topic, v: Dict['voice'], text: string, covered: Set<number>, turn: number): { text: string; emotion: Emotion; learned: number[] } {
-  const low = text.toLowerCase()
-  const nextQ = () => {
-    // Спрашиваем про ещё не объяснённую подтему
-    const left = T.gaps.map((_, i) => i).filter((i) => !covered.has(i))
-    return left.length ? T.questions[left[turn % left.length] % T.questions.length] : T.questions[turn % T.questions.length]
-  }
-  if (RE.thanks.test(low)) return { text: v.thanks, emotion: 'love', learned: [] }
-  if (RE.dunno.test(low)) return { text: v.dunno.replace('{h}', T.hint), emotion: 'wink', learned: [] }
-  if (RE.hello.test(low) && low.length < 25) return { text: v.hello, emotion: 'understood', learned: [] }
-  if (low.trim().length < 12) return { text: pick(v.short), emotion: 'confused', learned: [] }
-
-  const learned = T.keys.map((ks, i) => (!covered.has(i) && ks.some((k) => low.includes(k)) ? i : -1)).filter((i) => i >= 0)
-  if (learned.length && covered.size + learned.length >= T.gaps.length) return { text: v.done, emotion: 'proud', learned }
-  if (learned.length) return { text: `${pick(v.praise)} ${nextQ()}`, emotion: pick(['understood', 'proud', 'love'] as const), learned }
-  return { text: nextQ(), emotion: pick(['thinking', 'listening', 'surprised'] as const), learned: [] }
 }
 
 export function useVoiceChat(T: Topic) {
@@ -64,7 +38,7 @@ export function useVoiceChat(T: Topic) {
   const [covered, setCovered] = useState<Set<number>>(new Set())
 
   // Актуальные значения для колбэков речи (они живут дольше одного рендера)
-  const r = useRef({ active: false, lines: [] as Line[], covered: new Set<number>(), turn: 0, silent: 0, lang: lang as Lang, cancelListen: () => {}, ai: false, denied: false })
+  const r = useRef({ active: false, lines: [] as Line[], covered: new Set<number>(), turn: 0, silent: 0, lang: lang as Lang, cancelListen: () => {}, ai: false, denied: false, brain: newBrain(), sayId: 0 })
   r.current.lang = lang
 
   // Узнаём у сервера, подключён ли настоящий ИИ
@@ -103,31 +77,50 @@ export function useVoiceChat(T: Topic) {
     })
   }, [t])
 
+  /** Робот говорит по предложениям: первое звучит сразу, следующие уже готовятся на сервере.
+   *  Так длинное объяснение начинается без паузы, а не после синтеза всего текста. */
   const say = useCallback((raw: string, emo: Emotion) => {
     const text = raw.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim() // эмодзи не читаем вслух и не показываем
     push({ who: 'ai', text })
+    r.current.brain.lastAi = text
     setEmotion(emo)
     setSpoken(0)
-    speak(text, r.current.lang, {
-      onStart: () => setStatus('speaking'),
-      onWord: (i) => setSpoken(i),
-      onEnd: () => {
+    const id = ++r.current.sayId // новая реплика отменяет продолжение старой
+    // Режем на куски по предложениям, но короткие склеиваем (меньше запросов к синтезу)
+    const parts: string[] = []
+    for (const s of text.match(/[^.!?…]+[.!?…]*\s*/gu) ?? [text]) {
+      if (parts.length && (parts[parts.length - 1].length < 40 || s.trim().length < 12)) parts[parts.length - 1] += s
+      else parts.push(s)
+    }
+    prefetchSpeech(parts.slice(1).map((x) => x.trim()), r.current.lang)
+    const next = (i: number, offset: number) => {
+      if (id !== r.current.sayId) return
+      if (i >= parts.length) {
         setSpoken(text.length)
         if (r.current.active) listen()
         else setStatus('idle')
-      },
-    })
+        return
+      }
+      const chunk = parts[i]
+      speak(chunk.trim(), r.current.lang, {
+        onStart: () => setStatus('speaking'),
+        onWord: (c) => setSpoken(offset + c),
+        onEnd: () => { setSpoken(offset + chunk.length); next(i + 1, offset + chunk.length) },
+      })
+    }
+    next(0, 0)
   }, [listen])
 
   const answer = useCallback(async (text: string) => {
     const clean = text.trim()
     if (!clean || !r.current.active) return
     r.current.cancelListen()
+    r.current.sayId++
     stopSpeaking()
     push({ who: 'me', text: clean })
     setStatus('thinking')
     setEmotion('thinking')
-    const turn = r.current.turn++
+    r.current.turn++
     // Небольшой опыт за содержательную реплику
     if (clean.length > 15) updateProgress(user?.id, (p) => ({ ...p, xp: p.xp + 3 }))
 
@@ -146,18 +139,18 @@ export function useVoiceChat(T: Topic) {
         if (res.ok) reply = await res.json()
       } catch { /* сеть недоступна — ответит демо */ }
     }
-    // Демо всё равно ведёт «карту пробелов», чтобы прогресс был виден в обоих режимах
-    const d = demoReply(T, t.voice, clean, r.current.covered, turn)
+    // «Мозг» всё равно ведёт «карту пробелов», чтобы прогресс был виден в обоих режимах
+    const d = think(T, r.current.lang, clean, r.current.brain)
     if (d.learned.length) {
       r.current.covered = new Set([...r.current.covered, ...d.learned])
       setCovered(r.current.covered)
     }
     if (!reply) {
-      await new Promise((ok) => setTimeout(ok, 500 + Math.random() * 400)) // «думает»
+      await new Promise((ok) => setTimeout(ok, 250 + Math.random() * 250)) // «думает», но быстро
       reply = d
     }
     if (r.current.active) say(reply.text, reply.emotion)
-  }, [T, t, say, user?.id])
+  }, [T, say, user?.id])
   answerRef.current = (text) => { void answer(text) }
 
   /** Начать звонок: робот здоровается и начинает слушать */
@@ -172,6 +165,7 @@ export function useVoiceChat(T: Topic) {
   /** Завершить звонок */
   const stop = useCallback(() => {
     r.current.active = false
+    r.current.sayId++
     r.current.cancelListen()
     stopSpeaking()
     setInterim('')
@@ -186,6 +180,7 @@ export function useVoiceChat(T: Topic) {
     setError('')
     r.current.denied = false // ученик сам нажал — пробуем микрофон ещё раз
     if (status === 'listening') { r.current.cancelListen(); setStatus('idle'); return }
+    r.current.sayId++
     stopSpeaking()
     listen()
   }, [status, listen])
@@ -196,7 +191,7 @@ export function useVoiceChat(T: Topic) {
   }, [answer])
 
   // Уходим со страницы — замолкаем
-  useEffect(() => () => { r.current.active = false; r.current.cancelListen(); stopSpeaking() }, [])
+  useEffect(() => () => { r.current.active = false; r.current.sayId++; r.current.cancelListen(); stopSpeaking() }, [])
 
   return { status, emotion, lines, interim, spoken, aiMode, error, covered, start, stop, mic, sendText, canListen }
 }
