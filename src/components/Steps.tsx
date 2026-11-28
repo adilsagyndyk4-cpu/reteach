@@ -7,7 +7,7 @@ import type { Emotion } from '@/components/tv/states'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-const EMO: Emotion[] = ['listening', 'wink', 'understood']
+const EMO: Emotion[] = ['listening', 'wink', 'understood', 'proud']
 const GAPS: [string, number, boolean | null][] = [['Числитель и знаменатель', 95, true], ['Деление дробей', 55, null], ['Смешанные числа', 20, false]]
 
 /** Мини-превью интерфейса для каждой вкладки */
@@ -28,6 +28,21 @@ function Preview({ step }: { step: number }) {
         <p className="rounded-2xl bg-soft px-4 py-3">Растения поглощают кислород и выделяют углекислый газ.</p>
         <p className="flex items-center gap-2 rounded-2xl bg-[#fff3c4] px-4 py-3 font-medium"><Search className="size-4 shrink-0 text-doubt" /> Нашёл ошибку: наоборот!</p>
         <p className="inline-flex items-center gap-1 rounded-full bg-mint/60 px-3 py-1 text-xs font-bold">+10 очков</p>
+      </div>
+    )
+  if (step === 3)
+    return (
+      <div className="space-y-3 text-sm">
+        <div className="rounded-2xl rounded-bl-md bg-[#fff7d6] px-4 py-3">
+          <p className="mb-1 font-pixel text-lg leading-none text-doubt">2 / 3</p>
+          <p className="mb-3 font-semibold">Какой газ растение выделяет при фотосинтезе?</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <span className="flex items-center justify-between rounded-xl border-2 border-ok bg-[#e6f9ee] px-3 py-2 font-medium">кислород <Check className="size-4 text-ok" /></span>
+            <span className="rounded-xl bg-white px-3 py-2 opacity-50">углекислый газ</span>
+            <span className="rounded-xl bg-white px-3 py-2 opacity-50">азот</span>
+          </div>
+        </div>
+        <p className="inline-flex items-center gap-1 rounded-full bg-mint/60 px-3 py-1 text-xs font-bold">Верно! +5</p>
       </div>
     )
   return (

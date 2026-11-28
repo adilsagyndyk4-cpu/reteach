@@ -62,7 +62,7 @@ export function Hero() {
         </motion.ul>
 
         <motion.div custom={3} variants={up} initial="hidden" animate="show" className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link to={user ? '/app' : '/login?mode=register'} className="rounded-full bg-fg px-7 py-3.5 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-fg/85">
+          <Link to={user ? '/app' : '/start'} className="rounded-full bg-fg px-7 py-3.5 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-fg/85">
             {user ? t.auth.cabinet : t.land.try}
           </Link>
           <a href="#how" className="rounded-full border-2 border-fg px-7 py-3 font-semibold transition hover:bg-fg hover:text-white">

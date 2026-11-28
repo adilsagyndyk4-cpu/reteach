@@ -3,7 +3,7 @@
 // Иначе работает локальная демо-логика (перенесена из прототипа index.html).
 
 import type { Emotion } from '@/components/tv/states'
-import { TOPICS, type TopicKey } from '@/data/topics'
+import { getTopic, type TopicKey } from '@/data/topics'
 
 export type GapStatus = 0 | 1 | 2 // 0 — не разобрали, 1 — сомневаюсь, 2 — понял
 
@@ -53,7 +53,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /* ===== Демо: режим «Научи меня» ===== */
 async function demoTeach(p: Extract<AskPayload, { mode: 'teach' }>): Promise<AIResponse> {
-  const T = TOPICS[p.topic]
+  const T = getTopic(p.topic)
   await wait(900) // имитация «думает»
 
   // Слишком короткое объяснение — ИИ просит подробнее
@@ -83,7 +83,7 @@ async function demoTeach(p: Extract<AskPayload, { mode: 'teach' }>): Promise<AIR
 
 /* ===== Демо: режим «Поймай ошибку» ===== */
 async function demoCatch(p: Extract<AskPayload, { mode: 'catch' }>): Promise<AIResponse> {
-  const T = TOPICS[p.topic]
+  const T = getTopic(p.topic)
   const s = T.lesson[p.sentenceIndex]
   await wait(150)
   if (!s.ok) return { text: `Точно, поймал! ${s.why}`, emotion: 'proud', scoreDelta: 10 }

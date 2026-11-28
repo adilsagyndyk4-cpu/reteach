@@ -45,7 +45,7 @@ export function DemoTeaser() {
             <h2 className="mb-2 font-display text-2xl font-extrabold sm:text-3xl">{user ? t.auth.appSub : t.auth.locked}</h2>
             {!user && <p className="mb-6 text-fg/60">{t.auth.lockedSub}</p>}
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to={user ? '/app' : '/login?mode=register'} className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 font-semibold text-white hover:bg-fg/85">
+              <Link to={user ? '/app' : '/start'} className="group inline-flex items-center gap-2 rounded-full bg-fg px-6 py-3 font-semibold text-white hover:bg-fg/85">
                 {user ? t.auth.cabinet : t.auth.submitRegister} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
               </Link>
               {!user && (

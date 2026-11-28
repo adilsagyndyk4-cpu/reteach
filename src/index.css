@@ -4,6 +4,7 @@
 @import "@fontsource/vt323";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/jetbrains-mono"; /* моноширинный с кириллицей и казахскими буквами — для экрана ТВ */
 
 /* ===== Палитра ReTeach и токены shadcn ===== */
 @theme inline {
@@ -11,6 +12,7 @@
   --font-heading: var(--font-sans);
   --font-display: 'Unbounded Variable', 'Inter Variable', sans-serif; /* жирные заголовки */
   --font-pixel: 'VT323', monospace;
+  --font-tv: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   /* Светлая тема: яркие цвета прототипа остаются для заливок и свечения,
      а для текста — более тёмные оттенки, чтобы читалось на белом */
@@ -125,6 +127,54 @@
 @keyframes tv-blink { 0%,92%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
 .tv-face .eye { transform-box: fill-box; transform-origin: center; animation: tv-blink 4s infinite; }
 @keyframes dots { 0% { opacity: .2 } 50% { opacity: 1 } 100% { opacity: .2 } }
+/* Робот говорит: прячем нарисованный рот эмоции, вместо него — живой рот, лицо слегка покачивается */
+.tv-talking .tv-face .mouth { display: none; }
+@keyframes tv-bob { 0%,100% { transform: translateY(0) rotate(0) } 30% { transform: translateY(-3px) rotate(-1deg) } 70% { transform: translateY(2px) rotate(1deg) } }
+.tv-talking .tv-head { animation: tv-bob 1.6s ease-in-out infinite; transform-origin: 210px 170px; }
+/* Слушает: мягкая пульсация экрана */
+@keyframes tv-hear { 0%,100% { opacity: .0 } 50% { opacity: .18 } }
+.tv-hear { animation: tv-hear 1.4s ease-in-out infinite; }
+/* Эквалайзер в статусе звонка */
+@keyframes voice-bar { 0%,100% { height: 4px } 50% { height: 14px } }
+.voice-bar { animation: voice-bar .7s ease-in-out infinite; }
+
+/* ===== Большой ретро-ТВ (онбординг) ===== */
+.tv-body {
+  background: linear-gradient(180deg, #efe8d9 0%, #d3cbba 45%, #aaa18e 100%);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .75), inset 0 -5px 0 rgb(0 0 0 / .12), 0 10px 0 #6e6756, 0 50px 90px -30px rgb(0 0 0 / .75);
+}
+.tv-bezel { background: linear-gradient(#161616, #3a3a3a); box-shadow: inset 0 0 0 3px #8a8373, inset 0 8px 20px rgb(0 0 0 / .85); }
+.tv-grille { background: radial-gradient(circle, #6e6756 1.4px, transparent 1.8px) 0 0 / 7px 7px; opacity: .7; }
+.tv-knob { background: radial-gradient(circle at 35% 30%, #f4efe4, #9d9583 60%, #5e5849); box-shadow: 0 2px 4px rgb(0 0 0 / .3); }
+.crt {
+  background: radial-gradient(ellipse at 50% 40%, #0f2f1e 0%, #071a10 65%, #030a06 100%);
+  color: #9dffc9; font-family: var(--font-tv);
+  text-shadow: 0 0 6px rgb(124 255 178 / .55), 0 0 20px rgb(14 154 87 / .35);
+  box-shadow: inset 0 0 70px rgb(0 0 0 / .85), inset 0 0 12px rgb(124 255 178 / .12);
+}
+.crt::before { /* строки развёртки */
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .22) 0 1px, transparent 1px 3px);
+}
+.crt::after { /* виньетка и блик стекла */
+  content: ""; position: absolute; inset: 0; z-index: 21; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgb(0 0 0 / .5)), linear-gradient(155deg, rgb(255 255 255 / .08), transparent 32%);
+  animation: tv-flick .15s infinite;
+}
+@keyframes crt-on {
+  0% { transform: scale(1, .003); filter: brightness(5); }
+  35% { transform: scale(1, .003); filter: brightness(5); }
+  65% { transform: scale(1, 1); filter: brightness(2); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+.crt-on { animation: crt-on .9s cubic-bezier(.2,.8,.2,1) both; }
+.crt-opt { border: 2px solid rgb(124 255 178 / .28); transition: background .15s, border-color .15s, transform .15s; }
+.crt-opt:hover, .crt-opt:focus-visible { background: rgb(124 255 178 / .1); border-color: rgb(124 255 178 / .7); outline: none; }
+.crt-opt[aria-pressed="true"] { background: #7cffb2; border-color: #7cffb2; color: #03120a; text-shadow: none; }
+.crt-opt.is-wrong { background: rgb(255 90 90 / .2); border-color: #ff6b6b; color: #ffb3b3; }
+@keyframes caret { 50% { opacity: 0 } }
+.crt-caret { animation: caret 1s steps(1) infinite; }
+.crt-scroll::-webkit-scrollbar-thumb { background: rgb(124 255 178 / .3); }
 
 /* Кликабельные предложения в режиме «Поймай ошибку» */
 .sent { cursor: pointer; border-radius: 6px; padding: 1px 3px; transition: background .2s; }

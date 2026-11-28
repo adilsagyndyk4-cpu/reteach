@@ -20,7 +20,7 @@ export function Cta() {
         <div>
           <h2 className="mb-4 font-display text-3xl leading-tight font-black uppercase sm:text-5xl">{t.cta.title}</h2>
           <p className="mb-8 max-w-lg text-fg/75">{t.cta.sub}</p>
-          <Link to={user ? '/app' : '/login?mode=register'} className="inline-block rounded-full bg-fg px-8 py-4 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-fg/85">
+          <Link to={user ? '/app' : '/start'} className="inline-block rounded-full bg-fg px-8 py-4 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-fg/85">
             {user ? t.auth.cabinet : t.land.try}
           </Link>
         </div>

@@ -27,7 +27,7 @@ export function Navbar() {
   // На главной — якоря, на других страницах — ссылки на якоря главной
   const home = pathname === '/' ? '' : '/'
   const links = [[`${home}#how`, t.nav.how], [`${home}#app`, t.nav.demo], [`${home}#why`, t.nav.why], [`${home}#faq`, 'FAQ']] as const
-  const primary = user ? { to: '/app', label: t.auth.cabinet } : { to: '/login?mode=register', label: t.land.try }
+  const primary = user ? { to: '/app', label: t.auth.cabinet } : { to: '/start', label: t.land.try }
 
   return (
     <header className={cn('fixed inset-x-0 top-0 z-50 bg-white/90 backdrop-blur-md transition-shadow', scrolled && 'shadow-[0_6px_24px_-12px_rgba(19,24,21,.18)]')}>

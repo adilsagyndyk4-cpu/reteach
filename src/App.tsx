@@ -12,12 +12,20 @@ import { Footer } from '@/components/Footer'
 import { Audience } from '@/components/Audience'
 import { Stats } from '@/components/Stats'
 import { Faq } from '@/components/Faq'
+import { TopicsSection } from '@/components/TopicsSection'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { LangProvider } from '@/lib/i18n'
 
 // Страницы входа и кабинета грузятся отдельно — главная остаётся лёгкой
 const Login = lazy(() => import('@/pages/Login'))
-const AppPage = lazy(() => import('@/pages/AppPage'))
+const Onboarding = lazy(() => import('@/pages/Onboarding'))
+const AppShell = lazy(() => import('@/app/AppShell').then((m) => ({ default: m.AppShell })))
+const Home = lazy(() => import('@/app/Home'))
+const Courses = lazy(() => import('@/app/Courses'))
+const TopicPage = lazy(() => import('@/app/TopicPage'))
+const Games = lazy(() => import('@/app/Games'))
+const GamePlay = lazy(() => import('@/app/GamePlay'))
+const Profile = lazy(() => import('@/app/Profile'))
 
 function Landing() {
   return (
@@ -28,6 +36,7 @@ function Landing() {
         <Marquee />
         <Audience />
         <Steps />
+        <TopicsSection />
         <Bento />
         <Stats />
         <DemoTeaser />
@@ -44,7 +53,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth()
   const location = useLocation()
   if (!ready) return null
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return children
 }
 
@@ -59,7 +68,17 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/app" element={<RequireAuth><AppPage /></RequireAuth>} />
+                {/* Знакомство с роботом: язык, имя, класс, цель, диагностика → персональный план */}
+                <Route path="/start" element={<Onboarding />} />
+                {/* Веб-приложение ученика: общий каркас + вложенные страницы */}
+                <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
+                  <Route index element={<Home />} />
+                  <Route path="courses" element={<Courses />} />
+                  <Route path="topic/:id" element={<TopicPage />} />
+                  <Route path="games" element={<Games />} />
+                  <Route path="games/:game" element={<GamePlay />} />
+                  <Route path="profile" element={<Profile />} />
+                </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

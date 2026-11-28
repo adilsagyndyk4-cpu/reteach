@@ -3,6 +3,7 @@ import anime from 'animejs'
 import { STATES, type Emotion } from './tv/states'
 import { prefersReducedMotion } from '@/lib/motion'
 import { lookAt, subscribePointer } from '@/lib/look'
+import { subscribeMouth } from '@/lib/voice'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -10,6 +11,10 @@ interface Props {
   className?: string
   /** Следить глазами за курсором (по умолчанию — да) */
   track?: boolean
+  /** Робот говорит: рот открывается в такт голосу */
+  talking?: boolean
+  /** Робот слушает: экран мягко пульсирует */
+  hearing?: boolean
 }
 
 // Насколько далеко лицо может сдвинуться по экрану (в единицах SVG; экран 296×230)
@@ -21,11 +26,13 @@ const LOOK_Y = 24
  * SVG перенесён из прототипа. Чтобы на странице могли жить несколько ТВ сразу,
  * все id внутри SVG (градиенты, фильтры) получают уникальный префикс из useId().
  */
-export function TvAvatar({ state, className, track = true }: Props) {
+export function TvAvatar({ state, className, track = true, talking = false, hearing = false }: Props) {
   const p = useId().replace(/:/g, '') // префикс для id внутри SVG
   const faceRef = useRef<SVGGElement>(null)
   const lookRef = useRef<SVGGElement>(null) // обёртка лица, которую двигаем за курсором
-  const s = STATES[state]
+  const mouthRef = useRef<SVGEllipseElement>(null) // «живой» рот во время речи
+  // Пока говорит, «спящее»/пустое лицо заменяем обычным
+  const s = STATES[talking && (state === 'idle' || state === 'sleeping') ? 'neutral' : state]
   const u = (id: string) => `url(#${p}${id})` // ссылка на элемент из <defs>
 
   // При смене эмоции лицо «выпрыгивает» на экране
@@ -47,10 +54,20 @@ export function TvAvatar({ state, className, track = true }: Props) {
     })
   }, [track])
 
+  // Липсинк: уровень открытия рта приходит из voice.ts ~60 раз в секунду, меняем атрибуты напрямую
+  useEffect(() => {
+    const m = mouthRef.current
+    if (!talking || !m) return
+    return subscribeMouth((v) => {
+      m.setAttribute('ry', String(3 + v * 22))
+      m.setAttribute('rx', String(24 - v * 8))
+    })
+  }, [talking])
+
   return (
     <svg
       viewBox="0 0 420 410"
-      className={cn('h-auto w-full', className)}
+      className={cn('h-auto w-full', talking && 'tv-talking', className)}
       role="img"
       aria-label={`ИИ-ученик: ${s.label}`}
     >
@@ -136,6 +153,7 @@ export function TvAvatar({ state, className, track = true }: Props) {
         <g className="tv-screen">
           <rect x="62" y="52" width="296" height="230" fill={s.bg} style={{ transition: 'fill .3s' }} />
           <g ref={lookRef} style={{ transition: 'transform .2s ease-out' }}>
+          <g className="tv-head">
           <g
             ref={faceRef}
             className="tv-face"
@@ -148,11 +166,16 @@ export function TvAvatar({ state, className, track = true }: Props) {
             // разметка лица — статичная строка из STATES, не пользовательский ввод
             dangerouslySetInnerHTML={{ __html: s.face }}
           />
+          {talking && (
+            <ellipse ref={mouthRef} cx="210" cy="218" rx="24" ry="3" fill={s.fg} fillOpacity=".25" stroke={s.fg} strokeWidth="7" filter={u('glow')} />
+          )}
+          </g>
           </g>
           <text x="340" y="82" textAnchor="end" fontFamily="VT323, monospace" fontSize="24" fill={s.fg} filter={u('glow')}>
             {s.osd}
           </text>
         </g>
+        {hearing && <rect className="tv-hear" x="62" y="52" width="296" height="230" fill={s.fg} />}
         <rect x="62" y="52" width="296" height="230" fill={u('scan')} />
         <rect x="62" y="52" width="296" height="230" fill={u('vignette')} />
         <rect x="62" y="52" width="296" height="230" fill={u('bulge')} />

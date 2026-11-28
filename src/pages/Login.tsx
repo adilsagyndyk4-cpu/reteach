@@ -5,6 +5,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 import { TvAvatar } from '@/components/TvAvatar'
 import type { Emotion } from '@/components/tv/states'
 import { AuthFail, IS_DEMO_AUTH, useAuth } from '@/lib/auth'
+import { getProfile } from '@/lib/profile'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +22,8 @@ export default function Login() {
   const mode = params.get('mode') === 'register' ? 'register' : 'login'
   const from = (location.state as { from?: string } | null)?.from || '/app'
 
-  const [name, setName] = useState('')
+  // Имя уже назвали роботу в онбординге — подставляем его
+  const [name, setName] = useState(() => (location.state as { name?: string } | null)?.name ?? getProfile()?.name ?? '')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
