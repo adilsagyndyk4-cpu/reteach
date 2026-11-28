@@ -8,6 +8,7 @@ import type { Mode, Msg } from '@/hooks/useReTeach'
 import { SPEECH_LANG, useLang } from '@/lib/i18n'
 import { prefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
+import { speak as sayAloud, stopSpeaking } from '@/lib/voice'
 
 // Типы Web Speech API (в стандартных типах TS их нет)
 type SR = { lang: string; start(): void; onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void; onend: () => void; onerror: () => void }
@@ -15,16 +16,11 @@ const SpeechRecognition: (new () => SR) | undefined =
   (window as unknown as { SpeechRecognition?: new () => SR }).SpeechRecognition ??
   (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition
 
-const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+// Озвучка реплик — общим голосом робота (дикторский с сервера или голос браузера)
+const canSpeak = typeof window !== 'undefined'
 
 /** Озвучить реплику бота (темы пока на русском, поэтому голос русский) */
-function speak(text: string) {
-  if (!canSpeak) return
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text.replace(/\p{Extended_Pictographic}/gu, ''))
-  u.lang = 'ru-RU'
-  speechSynthesis.speak(u)
-}
+const speak = (text: string) => { sayAloud(text, 'ru') }
 
 interface Props {
   topic: TopicKey
@@ -54,7 +50,7 @@ export function Chat({ topic, mode, messages, busy, onSend, onPick, onAnswer, on
   }, [messages])
 
   // Ушли со страницы — замолкаем
-  useEffect(() => () => { if (canSpeak) speechSynthesis.cancel() }, [])
+  useEffect(() => () => stopSpeaking(), [])
 
   function submit(e: React.FormEvent) {
     e.preventDefault()

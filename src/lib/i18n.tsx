@@ -129,7 +129,7 @@ const dict = {
       },
       profileTitle: 'Профиль', stats: 'Статистика', topicsDone: 'Тем пройдено', caught: 'Ошибок поймано', perfect: 'Идеальных квизов', gamesPlayed: 'Игр освоено',
       logout: 'Выйти из аккаунта', lang: 'Язык интерфейса',
-      planTitle: 'Твой персональный план', planSub: 'Собран роботом по твоему классу, цели и диагностике', redo: 'Пройти знакомство заново', levelLbl: { start: 'Начинающий', mid: 'Уверенный', pro: 'Продвинутый' }, weakTag: 'пробел',
+      planTitle: 'Твой персональный план', planSub: 'Собран роботом по твоему классу, цели и диагностике', redo: 'Пройти знакомство заново', levelLbl: { start: 'Начинающий', mid: 'Уверенный', pro: 'Продвинутый' }, weakTag: 'пробел', voiceLbl: 'Голос робота', voiceOpts: ['Диктор', 'Дикторша', 'Браузер'], voiceTry: 'Послушать', voiceSample: 'Привет! Я Ретик. Так теперь звучит мой голос.',
     },
     voice: {
       btn: 'Поговорить голосом', btnSub: 'Живой разговор: объясни тему роботу вслух, а он ответит голосом',
@@ -278,7 +278,7 @@ const dict = {
       },
       profileTitle: 'Профиль', stats: 'Статистика', topicsDone: 'Өтілген тақырып', caught: 'Табылған қате', perfect: 'Мінсіз квиз', gamesPlayed: 'Меңгерілген ойын',
       logout: 'Аккаунттан шығу', lang: 'Интерфейс тілі',
-      planTitle: 'Сенің жеке жоспарың', planSub: 'Робот сыныбыңа, мақсатыңа және диагностикаға қарай құрды', redo: 'Танысуды қайта өту', levelLbl: { start: 'Бастаушы', mid: 'Сенімді', pro: 'Озық' }, weakTag: 'олқылық',
+      planTitle: 'Сенің жеке жоспарың', planSub: 'Робот сыныбыңа, мақсатыңа және диагностикаға қарай құрды', redo: 'Танысуды қайта өту', levelLbl: { start: 'Бастаушы', mid: 'Сенімді', pro: 'Озық' }, weakTag: 'олқылық', voiceLbl: 'Робот дауысы', voiceOpts: ['Диктор (ер)', 'Диктор (әйел)', 'Браузер'], voiceTry: 'Тыңдау', voiceSample: 'Сәлем! Мен Ретикпін. Енді менің дауысым осылай естіледі.',
     },
     voice: {
       btn: 'Дауыспен сөйлесу', btnSub: 'Тірі әңгіме: тақырыпты роботқа дауыстап түсіндір, ол дауыспен жауап береді',
@@ -427,7 +427,7 @@ const dict = {
       },
       profileTitle: 'Profile', stats: 'Stats', topicsDone: 'Topics finished', caught: 'Mistakes caught', perfect: 'Perfect quizzes', gamesPlayed: 'Games played',
       logout: 'Sign out', lang: 'Interface language',
-      planTitle: 'Your personal plan', planSub: 'Built by the robot from your grade, goal and diagnostic', redo: 'Redo the intro', levelLbl: { start: 'Beginner', mid: 'Confident', pro: 'Advanced' }, weakTag: 'gap',
+      planTitle: 'Your personal plan', planSub: 'Built by the robot from your grade, goal and diagnostic', redo: 'Redo the intro', levelLbl: { start: 'Beginner', mid: 'Confident', pro: 'Advanced' }, weakTag: 'gap', voiceLbl: 'Robot voice', voiceOpts: ['Male narrator', 'Female narrator', 'Browser'], voiceTry: 'Listen', voiceSample: 'Hi! I am Retik. This is how my voice sounds now.',
     },
     voice: {
       btn: 'Talk by voice', btnSub: 'Live conversation: explain the topic out loud and the robot answers by voice',

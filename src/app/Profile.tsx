@@ -1,13 +1,16 @@
 import { Link } from 'react-router'
-import { LogOut, RotateCcw, Tv } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { LogOut, RotateCcw, Tv, Volume2 } from 'lucide-react'
 import { Ring } from './AppShell'
 import { TOPIC_LIST } from '@/data/topics'
 import { useAuth } from '@/lib/auth'
 import { useLang, type Lang } from '@/lib/i18n'
 import { achievements, isDone, level, resetProgress, streak, useProgress, XP_PER_LEVEL } from '@/lib/progress'
 import { cn } from '@/lib/utils'
+import { getVoicePref, setVoicePref, speak, subscribeVoicePref, type VoicePref } from '@/lib/voice'
 
 const LANGS: [Lang, string][] = [['kz', 'Қазақша'], ['ru', 'Русский'], ['en', 'English']]
+const VOICES: VoicePref[] = ['male', 'female', 'browser']
 
 // Профиль: уровень, статистика, достижения, язык, сброс и выход
 export default function Profile() {
@@ -16,6 +19,7 @@ export default function Profile() {
   const p = useProgress(user?.id)
   const ach = achievements(p)
   const lvl = level(p.xp)
+  const voice = useSyncExternalStore(subscribeVoicePref, getVoicePref)
 
   const stats = [
     [t.app.topicsDone, TOPIC_LIST.filter((x) => isDone(p.topics[x.id])).length],
@@ -72,7 +76,7 @@ export default function Profile() {
         </ul>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-3xl bg-white p-5 ring-1 ring-fg/[.06]">
           <p className="mb-3 font-semibold">{t.app.lang}</p>
           <div className="flex flex-wrap gap-2">
@@ -83,7 +87,21 @@ export default function Profile() {
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-5 ring-1 ring-fg/[.06]">
+        {/* Голос робота: дикторский (с сервера) или встроенный в браузер */}
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-fg/[.06]">
+          <p className="mb-3 font-semibold">{t.app.voiceLbl}</p>
+          <div className="flex flex-wrap gap-2">
+            {VOICES.map((v, i) => (
+              <button key={v} onClick={() => { setVoicePref(v); speak(t.app.voiceSample, lang) }} aria-pressed={voice === v} className={cn('rounded-full px-4 py-2 text-sm font-semibold transition', voice === v ? 'bg-fg text-white' : 'bg-soft text-fg/70 hover:text-fg')}>
+                {t.app.voiceOpts[i]}
+              </button>
+            ))}
+            <button onClick={() => speak(t.app.voiceSample, lang)} className="inline-flex items-center gap-1.5 rounded-full bg-mint px-4 py-2 text-sm font-semibold text-fg hover:bg-mint/80">
+              <Volume2 className="size-4" /> {t.app.voiceTry}
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-5 ring-1 ring-fg/[.06] sm:col-span-2 lg:col-span-1">
           <button onClick={() => { if (window.confirm(t.dash.resetAsk)) resetProgress(user?.id) }} className="inline-flex items-center gap-2 rounded-full bg-soft px-4 py-2 text-sm font-semibold text-fg/70 hover:text-fg">
             <RotateCcw className="size-4" /> {t.dash.reset}
           </button>

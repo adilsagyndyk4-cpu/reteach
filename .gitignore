@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Кэш озвучки (готовые mp3 фраз робота)
+.tts-cache

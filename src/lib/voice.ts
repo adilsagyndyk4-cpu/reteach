@@ -1,10 +1,11 @@
 // Голос робота: синтез речи + «липсинк» (насколько открыт рот в каждый момент)
-// и распознавание речи ученика. Всё на Web Speech API, прямо в браузере.
+// и распознавание речи ученика.
 //
-// Как двигается рот: браузер не отдаёт громкость синтезатора, поэтому мы сами
-// «читаем» текст с той же скоростью, что и голос: гласная — рот открыт,
-// согласная — приоткрыт, пробел и знаки препинания — закрыт.
-// События onboundary (начало каждого слова) подстраивают позицию под реальный голос.
+// Основной голос — дикторский нейроголос с нашего сервера (/api/tts, Microsoft Edge TTS).
+// Рот двигается по громкости настоящего звука (Web Audio, AnalyserNode).
+// Если сервер не ответил — встроенный голос браузера (Web Speech API): там громкость
+// недоступна, поэтому мы «читаем» текст с той же скоростью, что и голос:
+// гласная — рот открыт, согласная — приоткрыт, пробел и знаки препинания — закрыт.
 
 import type { Lang } from './i18n'
 import { SPEECH_LANG } from './i18n'
@@ -25,6 +26,150 @@ const OPEN: Record<string, number> = { а: 1, о: 0.9, я: 0.95, э: 0.8, е: 0.
 const shapeAt = (ch: string | undefined) => {
   if (!ch || /[\s.,!?;:—–\-()«»"]/.test(ch)) return 0.04
   return OPEN[ch.toLowerCase()] ?? 0.22
+}
+
+/* ===== Какой голос выбран: дикторский мужской / женский или встроенный в браузер ===== */
+
+export type VoicePref = 'male' | 'female' | 'browser'
+const PREF_KEY = 'reteach:voice'
+const prefListeners = new Set<() => void>()
+let pref: VoicePref = (() => {
+  try { const v = localStorage.getItem(PREF_KEY); return v === 'female' || v === 'browser' ? v : 'male' } catch { return 'male' }
+})()
+export const getVoicePref = () => pref
+export function setVoicePref(v: VoicePref) {
+  pref = v
+  try { localStorage.setItem(PREF_KEY, v) } catch { /* приватный режим */ }
+  prefListeners.forEach((l) => l())
+}
+export function subscribeVoicePref(l: () => void) {
+  prefListeners.add(l)
+  return () => { prefListeners.delete(l) }
+}
+
+/* ===== Дикторский голос с сервера ===== */
+
+let fails = 0 // сколько раз подряд сервер озвучки не ответил
+const neuralDown = () => fails >= 3 // после 3 неудач подряд — до перезагрузки страницы говорим голосом браузера
+const ttsUrl = (text: string, lang: Lang) => `/api/tts?${new URLSearchParams({ text, lang, voice: pref })}`
+const cleanText = (text: string) => text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s+/g, ' ').trim()
+
+/* Предзагрузка: заранее просим сервер озвучить фразы, которые скоро понадобятся
+   (вопросы онбординга). Потом они играют мгновенно — из кэша. Запросы идут по одному. */
+const prefetched = new Set<string>()
+let prefetchQueue: Promise<unknown> = Promise.resolve()
+export function prefetchSpeech(texts: string[], lang: Lang) {
+  if (pref === 'browser' || neuralDown()) return
+  for (const raw of texts) {
+    const url = ttsUrl(cleanText(raw), lang)
+    if (!raw.trim() || prefetched.has(url)) continue
+    prefetched.add(url)
+    prefetchQueue = prefetchQueue.then(() => fetch(url).then((r) => r.blob()).catch(() => prefetched.delete(url)))
+  }
+}
+let ctx: AudioContext | null = null
+let audioEl: HTMLAudioElement | null = null
+let audioSrc: MediaElementAudioSourceNode | null = null
+
+/** Общий AudioContext: создаём лениво (браузер разрешает звук только после действия пользователя) */
+function audioCtx() {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AC) return null
+  if (!ctx) ctx = new AC()
+  if (ctx.state === 'suspended') void ctx.resume()
+  return ctx
+}
+
+/** Индекс начала слова, которое сейчас звучит (для подсветки текста) */
+const wordStart = (text: string, i: number) => { while (i > 0 && !/\s/.test(text[i - 1])) i--; return i }
+
+/**
+ * Озвучить текст нейроголосом. Возвращает false сразу, если этот путь недоступен,
+ * а при ошибке во время загрузки вызывает onFail — тогда говорит встроенный голос.
+ */
+function speakNeural(text: string, lang: Lang, h: SpeakHandlers, onFail: () => void, isActive: () => boolean, finish: () => void) {
+  if (pref === 'browser' || neuralDown() || typeof Audio === 'undefined') return false
+  const a = new Audio(ttsUrl(text, lang))
+  a.preload = 'auto'
+  audioEl = a
+
+  // Анализатор громкости — рот открывается по реальному звуку
+  const c = audioCtx()
+  let analyser: AnalyserNode | null = null
+  let buf: Uint8Array<ArrayBuffer> | null = null
+  if (c) {
+    try {
+      audioSrc = c.createMediaElementSource(a)
+      analyser = c.createAnalyser()
+      analyser.fftSize = 512
+      analyser.smoothingTimeConstant = 0.35
+      audioSrc.connect(analyser).connect(c.destination)
+      buf = new Uint8Array(analyser.fftSize)
+    } catch { analyser = null }
+  }
+
+  let started = false
+  let level = 0
+  let lastWord = -1
+  // «Живо» только последнее аудио: после stopSpeaking() или новой реплики старое молчит
+  const alive = () => isActive() && audioEl === a
+  const fail = () => {
+    if (started || !alive()) return
+    fails++
+    cleanupAudio()
+    onFail()
+  }
+  // Страховка: сервер молчит дольше 4 секунд — эту фразу скажет голос браузера
+  const slow = window.setTimeout(fail, 4000)
+
+  const loop = () => {
+    if (!alive() || a.paused) return
+    let target: number
+    if (analyser && buf) {
+      analyser.getByteTimeDomainData(buf)
+      let sum = 0
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v }
+      const rms = Math.sqrt(sum / buf.length)
+      target = Math.min(1, Math.max(0, (rms - 0.015) * 5.5))
+    } else {
+      // Без Web Audio — по буквам, в такт проигрыванию
+      const i = a.duration ? Math.floor((a.currentTime / a.duration) * text.length) : 0
+      target = shapeAt(text[i])
+    }
+    level += (target - level) * (target > level ? 0.6 : 0.35)
+    setMouth(level)
+    // Примерная позиция в тексте — для подсветки уже сказанных слов
+    if (a.duration && isFinite(a.duration)) {
+      const w = wordStart(text, Math.min(text.length - 1, Math.floor((a.currentTime / a.duration) * text.length)))
+      if (w !== lastWord) { lastWord = w; h.onWord?.(w) }
+    }
+  }
+
+  a.addEventListener('playing', () => {
+    if (!alive()) return
+    clearTimeout(slow)
+    fails = 0
+    if (!started) { started = true; h.onStart?.() }
+    clearInterval(tick)
+    tick = window.setInterval(loop, 33)
+  })
+  a.addEventListener('ended', () => { clearTimeout(slow); if (alive()) finish() })
+  a.addEventListener('error', () => { clearTimeout(slow); if (!alive()) return; if (started) finish(); else fail() })
+  a.play().catch((e: DOMException) => {
+    clearTimeout(slow)
+    if (!alive()) return
+    // Автозапуск звука запрещён браузером (ещё не было клика) — молча завершаем, без «запасного» голоса
+    if (e?.name === 'NotAllowedError') { cleanupAudio(); finish(); return }
+    fail()
+  })
+  return true
+}
+
+function cleanupAudio() {
+  if (audioEl) { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load() }
+  try { audioSrc?.disconnect() } catch { /* уже отключён */ }
+  audioEl = null
+  audioSrc = null
 }
 
 /* ===== Синтез речи ===== */
@@ -54,7 +199,7 @@ export interface SpeakHandlers {
 /** Произнести текст; рот двигается, пока звучит голос. Возвращает функцию остановки. */
 export function speak(text: string, lang: Lang, h: SpeakHandlers = {}) {
   stopSpeaking()
-  const clean = text.replace(/\p{Extended_Pictographic}/gu, '').trim()
+  const clean = cleanText(text)
   const fallbackTimer = { id: 0 }
 
   // Без синтезатора просто «проговариваем» текст ртом по таймеру
@@ -82,6 +227,14 @@ export function speak(text: string, lang: Lang, h: SpeakHandlers = {}) {
     h.onEnd?.()
   }
 
+  // Дикторский голос с сервера; если не получится — продолжим ниже голосом браузера
+  if (clean) {
+    const started = speakNeural(clean, lang, h, () => speakBrowser(), () => speaking, finish)
+    if (started) return () => { cleanupAudio(); finish() }
+  }
+  return speakBrowser()
+
+  function speakBrowser() {
   if (!canSpeak || !clean) {
     h.onStart?.()
     tick = window.setInterval(loop, 33)
@@ -109,10 +262,12 @@ export function speak(text: string, lang: Lang, h: SpeakHandlers = {}) {
   // Страховка: если браузер так и не сообщил о конце речи
   fallbackTimer.id = window.setTimeout(finish, (clean.length / 8) * 1000 + 4000)
   return () => { if (current === u) speechSynthesis.cancel(); finish() }
+  }
 }
 
 export function stopSpeaking() {
   if (canSpeak) speechSynthesis.cancel()
+  cleanupAudio()
   current = null
   clearInterval(tick)
   setMouth(0)

@@ -15,7 +15,7 @@ import { useLang, type Lang } from '@/lib/i18n'
 import { prefersReducedMotion } from '@/lib/motion'
 import { buildPlan, diagnosticTopics, getProfile, levelOf, saveProfile, type Goal, type Level } from '@/lib/profile'
 import { cn } from '@/lib/utils'
-import { speak, stopSpeaking } from '@/lib/voice'
+import { prefetchSpeech, speak, stopSpeaking } from '@/lib/voice'
 
 type Step = 'boot' | 'lang' | 'name' | 'grade' | 'subj' | 'goal' | 'min' | 'diag' | 'q' | 'analyze' | 'result'
 // Шаги, которые показываем в полоске прогресса
@@ -120,6 +120,16 @@ export default function Onboarding() {
     return () => stopSpeaking()
   }, [sound, title, step, lang])
   useEffect(() => () => stopSpeaking(), [])
+
+  // Заранее готовим озвучку следующих вопросов — чтобы дикторский голос звучал без паузы
+  useEffect(() => {
+    if (!sound || step === 'boot' || step === 'lang') return
+    const n = name.trim()
+    prefetchSpeech([
+      T.nameQ, ...(n ? [T.gradeQ.replace('{n}', n), T.resultT.replace('{n}', n)] : []), T.subjQ, T.goalQ, T.minQ, T.diagQ,
+      ...(step === 'diag' || step === 'q' ? qs.map((x) => x.quiz[0].q) : []),
+    ], lang)
+  }, [sound, step, lang, name, T, qs])
 
   /* ===== Варианты ответа для текущего шага ===== */
   const opts: Opt[] = useMemo(() => {
