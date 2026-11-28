@@ -18,12 +18,14 @@ export interface BrainState {
   explained: Record<number, number> // сколько раз робот сам объяснял подтему
   lastAi: string // последняя фраза робота — для «повтори»
   asked: boolean // робот только что спросил «понятно?» / задал вопрос после объяснения
+  lastQ: string // последний вопрос робота — чтобы понять короткий ответ ученика
+  lastQi: number // номер этого вопроса (он же номер подтемы)
   turn: number
 }
 
 export interface Reply { text: string; emotion: Emotion; learned: number[] }
 
-export const newBrain = (): BrainState => ({ covered: new Set(), part: 0, explained: {}, lastAi: '', asked: false, turn: 0 })
+export const newBrain = (): BrainState => ({ covered: new Set(), part: 0, explained: {}, lastAi: '', asked: false, lastQ: '', lastQi: -1, turn: 0 })
 
 /* ===== Распознавание намерений (ru / kz / en) ===== */
 
@@ -50,26 +52,78 @@ const noEmoji = (s: string) => s.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '
 /** Грубый «стеммер»: слова от 4 букв, обрезанные до 5 символов */
 const stems = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).filter((w) => w.length >= 4 || /\d/.test(w)).map((w) => w.slice(0, 5)))
 
-/** Все проверенные факты темы — по ним робот отвечает на вопросы ученика */
-function facts(T: Topic) {
+/* ===== Числа словами → цифры (чтобы «пять» и «5» считались одним ответом) ===== */
+const NUM: Record<string, number> = {}
+;[
+  'ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать',
+  'нөл бір екі үш төрт бес алты жеті сегіз тоғыз он',
+  'zero one two three four five six seven eight nine ten eleven twelve',
+].forEach((row) => row.split(' ').forEach((w, i) => { NUM[w] = i }))
+Object.assign(NUM, { одна: 1, одно: 1, две: 2, тридцать: 30, сорок: 40, пятьдесят: 50, сто: 100, жиырма: 20, отыз: 30, twenty: 20, thirty: 30, hundred: 100 })
+
+/** Все числа в тексте — цифрами и словами («пяти», «пятью» → 5; дроби вроде 3/4 тоже) */
+function numbers(s: string) {
+  const low = s.toLowerCase()
+  const out = new Set<string>(low.match(/\d+(?:[.,/]\d+)?/g)?.map((x) => x.replace(',', '.')) ?? [])
+  for (const w of low.match(/\p{L}+/gu) ?? []) {
+    const n = NUM[w] ?? NUM[w.replace(/(ью|и)$/u, 'ь')]
+    if (n !== undefined) out.add(String(n))
+  }
+  return out
+}
+
+/** Факт темы: find — по чему искать, say — что сказать, у вопросов теста ещё варианты ответа */
+interface Fact { find: string; say: string; options?: string[]; right?: string }
+
+/** Все проверенные факты темы — по ним робот отвечает на вопросы и проверяет ответы ученика */
+function facts(T: Topic): Fact[] {
   const th = THEORY[T.id]
   return [
-    ...(th ? [...th.sections, th.example, th.remember] : []),
-    ...T.lesson.filter((l) => l.ok).map((l) => l.t),
-    ...T.quiz.map((q) => `${q.explain}`),
+    ...T.quiz.map((q) => {
+      const right = q.options[q.answer]
+      return { find: q.q, say: `${right[0].toUpperCase()}${right.slice(1)}. ${q.explain}`, options: q.options, right }
+    }),
+    ...(th ? [...th.sections, th.example, th.remember] : []).map((x) => ({ find: x, say: x })),
+    ...T.lesson.filter((l) => l.ok).map((l) => ({ find: l.t, say: l.t })),
   ]
 }
 
-/** Найти факт, лучше всего подходящий к вопросу ученика */
-function answerFor(T: Topic, question: string) {
-  const q = stems(question)
-  let best = ''
+/** Слишком общие слова — совпадение по ним ничего не значит */
+const STOP = new Set(['такое', 'бывае', 'можно', 'нужно', 'вообщ', 'котор', 'почем', 'зачем', 'сколь', 'челов', 'какой', 'какая', 'какие', 'самый', 'самая', 'what', 'does', 'there', 'about', 'many', 'much', 'human'])
+
+/** Найти факт, лучше всего подходящий к тексту (вопросу ученика или вопросу робота) */
+function bestFact(T: Topic, text: string): Fact | null {
+  const q = stems(text)
+  let best: Fact | null = null
   let score = 0
   for (const f of facts(T)) {
-    const s = [...stems(f)].filter((w) => q.has(w)).length
-    if (s > score) { score = s; best = f }
+    // Общие слова («сколько», «человек») весят мало, вопрос теста — точнее остальных фактов
+    const sc = [...stems(f.find)].filter((w) => q.has(w)).reduce((n, w) => n + (STOP.has(w) ? 0.3 : 1), 0) + (f.options ? 0.5 : 0)
+    if (sc > score) { score = sc; best = f }
   }
-  return score >= 1 ? best : ''
+  return best && score >= (best.options ? 1.5 : 1) ? best : null
+}
+
+/** Проверить короткий ответ на вопрос робота. null — непонятно, верно или нет */
+function check(T: Topic, answer: string, question: string): { ok: boolean; fact: Fact } | null {
+  const fact = bestFact(T, question)
+  if (!fact) return null
+  const said = numbers(answer)
+  // 1. Ответ числом — сверяем с числами из факта (только если робот спрашивал про число)
+  if (said.size) {
+    if (!/(сколько|какое число|чему равн|қанша|нешеу|how many|how much|\d)/iu.test(question)) return null
+    const known = numbers(`${fact.right ?? ''} ${fact.say}`)
+    return known.size ? { ok: [...said].some((n) => known.has(n)), fact } : null
+  }
+  // 2. Вопрос теста — ученик назвал правильный или неправильный вариант
+  const a = stems(answer)
+  const has = (o: string) => [...stems(o)].some((w) => a.has(w))
+  if (fact.right && has(fact.right)) return { ok: true, fact }
+  if (fact.options?.some((o) => o !== fact.right && has(o))) return { ok: false, fact }
+  // 3. Слова ответа есть в факте (но не в самом вопросе)
+  const qs = stems(question)
+  const sayStems = stems(fact.say)
+  return [...a].some((w) => !qs.has(w) && sayStems.has(w)) ? { ok: true, fact } : null
 }
 
 /** Первая ещё не объяснённая подтема */
@@ -87,11 +141,20 @@ export function think(T: Topic, lang: Lang, input: string, s: BrainState): Reply
   s.turn++
   const seed = Math.random()
 
-  // Вопрос по подтеме без вводного «Интересно!» — после «объясни мне:» оно звучит странно
-  const q = (i = s.part) => noEmoji(T.questions[i % T.questions.length]).replace(/^[^.!?]{1,24}!\s+/u, '')
+  // Вопрос по подтеме без вводного «Интересно!» — после «объясни мне:» оно звучит странно.
+  // Запоминаем, о чём спросили, чтобы понять следующий короткий ответ ученика («32», «носом»).
+  let askedQ: [string, number] | null = null
+  const q = (i = s.part) => {
+    const k = i % T.questions.length
+    const txt = noEmoji(T.questions[k]).replace(/^[^.!?]{1,24}!\s+/u, '')
+    askedQ = [txt, k]
+    return txt
+  }
   const section = (i: number) => th?.sections[i] ?? T.lesson.filter((l) => l.ok)[i]?.t ?? T.hint
   const out = (txt: string, emotion: Emotion, learned: number[] = []): Reply => {
     s.lastAi = txt
+    s.lastQ = askedQ?.[0] ?? ''
+    s.lastQi = askedQ?.[1] ?? -1
     return { text: txt, emotion, learned }
   }
 
@@ -127,7 +190,11 @@ export function think(T: Topic, lang: Lang, input: string, s: BrainState): Reply
   }
 
   // 4. «Не знаю» в ответ на вопрос — тоже объясняем
-  if (INTENT.dunno.test(low) && low.length < 40) return explain(s.part, pick(L.dunno, seed))
+  if (INTENT.dunno.test(low) && low.length < 40) {
+    // Объясняем ту подтему, о которой робот только что спросил
+    const asked = T.keys.findIndex((ks) => ks.some((k) => s.lastQ.toLowerCase().includes(k)))
+    return explain(asked >= 0 ? asked : s.part, pick(L.dunno, seed))
+  }
 
   // 5. «Приведи пример»
   if (INTENT.example.test(low) && th) {
@@ -146,8 +213,39 @@ export function think(T: Topic, lang: Lang, input: string, s: BrainState): Reply
   if (INTENT.hello.test(low) && low.length < 30) return out(fill(pick(L.hello, seed), { q: q() }), 'love')
   if (INTENT.laugh.test(low)) return out(fill(pick(L.laugh, seed), { q: q() }), 'wink')
 
-  // 8. Ученик объясняет — отмечаем понятые подтемы (вопрос ученика объяснением не считается)
   const isQuestion = INTENT.question.test(low)
+
+  // 8. Ответ на вопрос робота («32», «пять», «носом») — сначала проверяем именно его
+  const lastQi = s.lastQi >= 0 ? s.lastQi : s.part
+  if (!isQuestion && s.lastQ) {
+    const hitsGap = (i: number, x = low) => T.keys[i].some((k) => x.includes(k))
+    // О какой подтеме был вопрос — по её ключевым словам в самом вопросе (номера вопросов и подтем не всегда совпадают)
+    const gap = T.keys.findIndex((_, i) => hitsGap(i, s.lastQ.toLowerCase()))
+    const c = check(T, low, s.lastQ)
+    // Ученик назвал другую подтему («носом» на вопрос «чем мы слышим?») — это ошибка, а не объяснение
+    const offTopic = gap >= 0 && !hitsGap(gap) && low.length < 30 && T.keys.some((_, i) => i !== gap && hitsGap(i))
+    const ok = c ? c.ok : gap >= 0 && hitsGap(gap)
+    if (ok && !offTopic) {
+      const g = gap >= 0 ? gap : lastQi < T.gaps.length ? lastQi : -1
+      const got = [...new Set([...(g >= 0 && !s.covered.has(g) ? [g] : []), ...learnedIn(T, low, s)])]
+      got.forEach((i) => s.covered.add(i))
+      s.asked = false
+      const open = firstOpen(T, s)
+      if (open < 0) return out(`${pick(L.right, seed)} ${L.done}`, 'proud', got)
+      s.part = open
+      const why = c?.fact.say ?? ''
+      return out(`${pick(L.right, seed)} ${why} ${fill(L.next, { g: T.gaps[open] })} ${q(open)}`.replace(/\s{2,}/g, ' '), 'proud', got)
+    }
+    if ((c && !c.ok) || offTopic) {
+      // Ошибка: робот удивляется, говорит, как у него «в схемах», и просит объяснить
+      s.asked = true
+      s.part = gap >= 0 ? gap : s.part
+      const fact = c && !c.ok ? c.fact.say : section(gap)
+      return out(`${fill(pick(L.wrong, seed), { a: text })} ${fact} ${fill(pick(L.afterExplain, seed), { q: q(lastQi) })}`, 'surprised')
+    }
+  }
+
+  // 9. Ученик объясняет — отмечаем понятые подтемы (вопрос ученика объяснением не считается)
   const learned = isQuestion ? [] : learnedIn(T, low, s)
   if (learned.length) {
     s.asked = false
@@ -158,16 +256,19 @@ export function think(T: Topic, lang: Lang, input: string, s: BrainState): Reply
     return out(`${pick(L.praise, seed)} ${fill(L.next, { g: T.gaps[open] })} ${q(open)}`, pick(['understood', 'proud', 'love'] as const, seed), learned)
   }
 
-  // 9. Вопрос ученика — отвечаем по теории темы и возвращаем вопрос
+  // 10. Вопрос ученика — отвечаем по фактам темы и возвращаем вопрос
   if (isQuestion) {
-    const a = answerFor(T, text)
-    if (a) return out(`${pick(L.answerIntro, seed)} ${a} ${fill(pick(L.answerOutro, seed), { q: q() })}`, 'thinking')
-    return out(fill(L.noAnswer, { x: section(s.part), q: q() }), 'confused')
+    const f = bestFact(T, text)
+    if (f) return out(`${pick(L.answerIntro, seed)} ${f.say} ${fill(pick(L.answerOutro, seed), { q: q() })}`, 'thinking')
+    return out(fill(L.noAnswer, { t: T.name, q: q() }), 'confused')
   }
 
-  // 10. Коротко и непонятно — просим подробнее, но с конкретным вопросом
-  if (low.length < 15) return out(fill(pick(L.short, seed), { q: q() }), 'confused')
+  // 11. Короткий ответ, который не удалось проверить, — переспрашиваем по-человечески
+  if (low.length < 15) {
+    askedQ = [s.lastQ, s.lastQi] // вопрос остаётся тем же
+    return out(fill(pick(L.short, seed), { a: text }), 'thinking')
+  }
 
-  // 11. Длинно, но мимо подтем — мягко направляем подсказкой
+  // 12. Длинно, но мимо подтем — мягко направляем подсказкой
   return out(`${pick(L.partial, seed)} ${fill(L.hintAsk, { h: noEmoji(T.hint) })}`, pick(['thinking', 'confused'] as const, seed))
 }
