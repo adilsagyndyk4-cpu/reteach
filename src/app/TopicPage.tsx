@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { VoiceCall } from './VoiceCall'
+import { VideoLesson } from './VideoLesson'
 import anime from 'animejs'
 import { ArrowLeft, ArrowRight, BookOpen, Bot, Check, ChevronRight, Gamepad2, Lightbulb, Mic } from 'lucide-react'
 import { Chat } from '@/components/Chat'
@@ -273,7 +274,13 @@ export default function TopicPage() {
         })}
       </div>
 
-      {tab === 'theory' && <TheoryReader key={topic.id} topic={topic} tp={tp} onDone={readDone} />}
+      {tab === 'theory' && (
+        <>
+          {/* Видеоурок: Ретик озвучивает теорию по слайдам */}
+          <VideoLesson key={`v-${topic.id}`} topic={topic} onTest={() => { go('practice'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+          <TheoryReader key={topic.id} topic={topic} tp={tp} onDone={readDone} />
+        </>
+      )}
       {tab === 'practice' && <RobotPractice key={topic.id} topic={topic} tp={tp} />}
       {tab === 'games' && <GameCards p={p} topic={topic.id} />}
 

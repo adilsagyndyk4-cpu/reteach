@@ -6,7 +6,7 @@ export function Footer() {
   const { t } = useLang()
   const cols: [string, [string, string][]][] = [
     ['ReTeach', [[t.nav.how, '/#how'], [t.cat.title, '/#topics'], [t.nav.demo, '/#app'], [t.nav.why, '/#why'], ['FAQ', '/#faq']]],
-    [t.auth.cabinet, [[t.auth.signIn, '/login'], [t.auth.register, '/start'], [t.auth.cabinet, '/app']]],
+    [t.auth.cabinet, [[t.auth.signIn, '/login'], [t.auth.register, '/intro'], [t.auth.cabinet, '/app']]],
   ]
   return (
     <footer className="mt-10 bg-fg px-4 pt-14 pb-10 text-white sm:px-6">

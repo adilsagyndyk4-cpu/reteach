@@ -8,6 +8,13 @@
 //  hint      — подсказка, если ученик кликнул на верное предложение (без готового ответа!);
 //  quiz      — вопросы, которые бот задаёт в конце: [вопрос, варианты, номер верного, пояснение].
 
+import { MATH_RAW } from './more-math'
+import { BIO_RAW } from './more-bio'
+import { MATH_A_RAW } from './course-math-a'
+import { MATH_B_RAW } from './course-math-b'
+import { BIO_A_RAW } from './course-bio-a'
+import { BIO_B_RAW } from './course-bio-b'
+
 export type Subject = 'math' | 'bio'
 
 export interface LessonSentence { t: string; ok: boolean; why?: string }
@@ -27,7 +34,7 @@ export interface Topic {
   quiz: QuizQuestion[]
 }
 
-type Raw = [
+export type Raw = [
   id: string, subject: Subject, grade: number, emoji: string, name: string,
   gaps: [string, string[]][],
   questions: string[],
@@ -273,7 +280,11 @@ const RAW: Raw[] = [
     [['Что входит в центральную нервную систему?', ['головной и спинной мозг', 'нервы рук', 'кожа'], 0, 'ЦНС — это головной и спинной мозг.'], ['Отдёргивание руки от горячего — это…', ['условный рефлекс', 'безусловный рефлекс', 'привычка'], 1, 'Это врождённая защитная реакция.'], ['Основная клетка нервной системы?', ['эритроцит', 'нейрон', 'хлоропласт'], 1, 'Нейроны передают нервные импульсы.']]],
 ]
 
-export const TOPIC_LIST: Topic[] = RAW.map(make)
+// Основные темы + дополнительные (more-math.ts, more-bio.ts)
+export const TOPIC_LIST: Topic[] = [...RAW, ...MATH_RAW, ...BIO_RAW, ...MATH_A_RAW, ...MATH_B_RAW, ...BIO_A_RAW, ...BIO_B_RAW]
+  .map(make)
+  // по порядку: предмет → класс (сортировка устойчивая — внутри класса основные темы идут первыми)
+  .sort((a, b) => (a.subject === b.subject ? a.grade - b.grade : a.subject === 'math' ? -1 : 1))
 export const TOPICS: Record<string, Topic> = Object.fromEntries(TOPIC_LIST.map((t) => [t.id, t]))
 export type TopicKey = string
 

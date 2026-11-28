@@ -19,6 +19,7 @@ import { LangProvider } from '@/lib/i18n'
 // Страницы входа и кабинета грузятся отдельно — главная остаётся лёгкой
 const Login = lazy(() => import('@/pages/Login'))
 const Onboarding = lazy(() => import('@/pages/Onboarding'))
+const Intro = lazy(() => import('@/pages/Intro'))
 const AppShell = lazy(() => import('@/app/AppShell').then((m) => ({ default: m.AppShell })))
 const Home = lazy(() => import('@/app/Home'))
 const Courses = lazy(() => import('@/app/Courses'))
@@ -70,6 +71,8 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 {/* Знакомство с роботом: язык, имя, класс, цель, диагностика → персональный план */}
                 <Route path="/start" element={<Onboarding />} />
+                {/* Видео «о нас» голосом Ретика перед знакомством (можно пропустить) */}
+                <Route path="/intro" element={<Intro />} />
                 {/* Веб-приложение ученика: общий каркас + вложенные страницы */}
                 <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route index element={<Home />} />

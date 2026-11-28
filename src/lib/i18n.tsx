@@ -76,7 +76,7 @@ const dict = {
       stepsTitle: 'Как проходит занятие',
       featTitle: 'Почему ReTeach',
       statsTitle: 'ReTeach в цифрах',
-      stats: [['12', 'эмоций у ИИ-ученика'], ['3', 'языка: қазақша, русский, English'], ['0', 'готовых ответов — только вопросы'], ['32', 'темы по математике и биологии, 1–8 класс']],
+      stats: [['12', 'эмоций у ИИ-ученика'], ['3', 'языка: қазақша, русский, English'], ['0', 'готовых ответов — только вопросы'], ['160', 'тем по математике и биологии с видеоуроками и тестами, 1–8 класс']],
       faqTitle: 'Частые вопросы',
       faq: [
         ['Это бесплатно?', 'Да. Создай аккаунт за 10 секунд и пользуйся демо.'],
@@ -228,7 +228,7 @@ const dict = {
       stepsTitle: 'Сабақ қалай өтеді',
       featTitle: 'Неге ReTeach',
       statsTitle: 'ReTeach сандармен',
-      stats: [['12', 'ЖИ-оқушының эмоциясы'], ['3', 'тіл: қазақша, русский, English'], ['0', 'дайын жауап — тек сұрақтар'], ['32', 'математика мен биологиядан тақырып, 1–8 сынып']],
+      stats: [['12', 'ЖИ-оқушының эмоциясы'], ['3', 'тіл: қазақша, русский, English'], ['0', 'дайын жауап — тек сұрақтар'], ['160', 'математика мен биологиядан бейнесабақ пен тесті бар тақырып, 1–8 сынып']],
       faqTitle: 'Жиі қойылатын сұрақтар',
       faq: [
         ['Бұл тегін бе?', 'Иә. 10 секундта аккаунт ашып, демоны қолдана бер.'],
@@ -380,7 +380,7 @@ const dict = {
       stepsTitle: 'How a session works',
       featTitle: 'Why ReTeach',
       statsTitle: 'ReTeach in numbers',
-      stats: [['12', 'AI student emotions'], ['3', 'languages: қазақша, русский, English'], ['0', 'ready-made answers — only questions'], ['32', 'math and biology topics, grades 1–8']],
+      stats: [['12', 'AI student emotions'], ['3', 'languages: қазақша, русский, English'], ['0', 'ready-made answers — only questions'], ['160', 'math and biology topics with video lessons and tests, grades 1–8']],
       faqTitle: 'FAQ',
       faq: [
         ['Is it free?', 'Yes. Create an account in 10 seconds and use the demo.'],

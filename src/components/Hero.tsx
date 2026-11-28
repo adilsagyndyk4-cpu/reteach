@@ -72,7 +72,7 @@ export function Hero() {
         </motion.p>
 
         <motion.div custom={3} variants={up} initial="hidden" animate="show" className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link to={user ? '/app' : '/start'} className="shine group inline-flex items-center gap-2 rounded-full bg-fg px-7 py-3.5 font-semibold text-white shadow-[0_14px_40px_-14px_rgba(14,154,87,.7)] transition hover:-translate-y-0.5 hover:bg-fg/90">
+          <Link to={user ? '/app' : '/intro'} className="shine group inline-flex items-center gap-2 rounded-full bg-fg px-7 py-3.5 font-semibold text-white shadow-[0_14px_40px_-14px_rgba(14,154,87,.7)] transition hover:-translate-y-0.5 hover:bg-fg/90">
             {user ? t.auth.cabinet : t.land.try}
             <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
           </Link>

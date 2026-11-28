@@ -6,7 +6,14 @@
 
 export interface Theory { intro: string; sections: string[]; example: string; remember: string }
 
-export const THEORY: Record<string, Theory> = {
+import { MATH_THEORY } from './more-math'
+import { BIO_THEORY } from './more-bio'
+import { MATH_A_THEORY } from './course-math-a'
+import { MATH_B_THEORY } from './course-math-b'
+import { BIO_A_THEORY } from './course-bio-a'
+import { BIO_B_THEORY } from './course-bio-b'
+
+const BASE: Record<string, Theory> = {
   /* ============ МАТЕМАТИКА ============ */
   add10: {
     intro: 'Сложение и вычитание — первые действия, с которых начинается вся математика.',
@@ -363,3 +370,6 @@ export const THEORY: Record<string, Theory> = {
     remember: 'Безусловные рефлексы — врождённые, условные — приобретённые.',
   },
 }
+
+// Теория к дополнительным темам
+export const THEORY: Record<string, Theory> = { ...BASE, ...MATH_THEORY, ...BIO_THEORY, ...MATH_A_THEORY, ...MATH_B_THEORY, ...BIO_A_THEORY, ...BIO_B_THEORY }

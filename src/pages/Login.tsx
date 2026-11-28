@@ -34,6 +34,8 @@ export default function Login() {
   if (user && !busy) return <Navigate to={from} replace />
 
   const switchMode = () => {
+    // Регистрация без знакомства: сначала видео «о нас» → знакомство → обратно сюда
+    if (mode === 'login' && !getProfile()) return navigate('/intro')
     setParams(mode === 'login' ? { mode: 'register' } : {}, { replace: true, state: location.state })
     setError('')
     setMood('idle')
