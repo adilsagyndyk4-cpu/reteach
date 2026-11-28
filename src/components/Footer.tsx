@@ -1,4 +1,5 @@
 import { useLang } from '@/lib/i18n'
+import { Logo } from '@/components/Logo'
 
 // Тёмный подвал: логотип, навигация, подпись проекта
 export function Footer() {
@@ -11,8 +12,8 @@ export function Footer() {
     <footer className="mt-10 bg-fg px-4 pt-14 pb-10 text-white sm:px-6">
       <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
-          <p className="font-display text-2xl font-black">
-            Re<span className="text-mint">Teach</span>
+          <p className="text-2xl">
+            <Logo accent="text-mint" dark />
           </p>
           <p className="mt-3 max-w-xs text-sm text-white/55">Minds and Machines in Rethinking Learning</p>
         </div>

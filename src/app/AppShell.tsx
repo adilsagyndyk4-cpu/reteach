@@ -8,6 +8,7 @@ import { useLang, type Lang } from '@/lib/i18n'
 import { level, streak, today, useProgress } from '@/lib/progress'
 import { claimGuestProfile, dailyGoalFor, useProfile } from '@/lib/profile'
 import { cn } from '@/lib/utils'
+import { Logo } from '@/components/Logo'
 
 const LANGS: Lang[] = ['ru', 'kz', 'en']
 
@@ -60,8 +61,8 @@ export function AppShell() {
     <div className="min-h-dvh bg-[#f7f8f6]">
       {/* ===== Боковое меню (компьютер) ===== */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-fg/[.07] bg-white px-4 py-6 lg:flex">
-        <Link to="/app" className="mb-8 px-3 font-display text-2xl font-black tracking-tight">
-          Re<span className="text-phos">Teach</span>
+        <Link to="/app" className="mb-8 px-3 text-2xl" aria-label="ReTeach">
+          <Logo />
         </Link>
         <nav className="flex flex-col gap-1" aria-label={t.app.home}>
           {nav.map(({ to, end, icon: Icon, label }) => (
@@ -103,8 +104,8 @@ export function AppShell() {
       {/* ===== Верхняя панель ===== */}
       <header className="sticky top-0 z-30 border-b border-fg/[.07] bg-white/85 backdrop-blur-md lg:ml-64">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/app" className="font-display text-xl font-black tracking-tight lg:hidden">
-            Re<span className="text-phos">Teach</span>
+          <Link to="/app" className="text-xl lg:hidden" aria-label="ReTeach">
+            <Logo />
           </Link>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <span className="flex items-center gap-1 rounded-full bg-[#fff3e2] px-3 py-1.5 text-sm font-bold text-[#c45f00]" title={t.dash.streak}>

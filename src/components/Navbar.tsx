@@ -5,6 +5,7 @@ import { LogOut, Menu, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useLang, type Lang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { Logo } from '@/components/Logo'
 
 const LANGS: Lang[] = ['ru', 'kz', 'en']
 
@@ -32,8 +33,8 @@ export function Navbar() {
   return (
     <header className={cn('fixed inset-x-0 top-0 z-50 bg-white/90 backdrop-blur-md transition-shadow', scrolled && 'shadow-[0_6px_24px_-12px_rgba(19,24,21,.18)]')}>
       <nav className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-[72px] sm:px-6" aria-label="Главное меню">
-        <Link to="/" className="mr-2 font-display text-xl font-black tracking-tight sm:text-2xl">
-          Re<span className="text-phos">Teach</span>
+        <Link to="/" className="mr-2 text-xl sm:text-2xl" aria-label="ReTeach">
+          <Logo />
         </Link>
 
         {/* Тёмная «таблетка» с меню, как у онлайн-школ */}
